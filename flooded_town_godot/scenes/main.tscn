@@ -1,0 +1,936 @@
+[gd_scene load_steps=26 format=3 uid="uid://flooded_town_main_scene"]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/town_builder.gd" id="2_town_builder"]
+[ext_resource type="Script" path="res://scripts/rain_ripples.gd" id="3_rain_ripples"]
+[ext_resource type="Script" path="res://scripts/player_boat.gd" id="4_player_boat"]
+[ext_resource type="Script" path="res://scripts/hunter_boat.gd" id="5_hunter_boat"]
+[ext_resource type="Script" path="res://scripts/ambient_audio.gd" id="6_ambient_audio"]
+[ext_resource type="Shader" path="res://shaders/water.gdshader" id="7_water_shader"]
+[ext_resource type="Shader" path="res://shaders/rain_overlay.gdshader" id="8_rain_shader"]
+[ext_resource type="Script" path="res://scripts/objective_manager.gd" id="9_objective_mgr"]
+[ext_resource type="Script" path="res://scripts/hazard_manager.gd" id="10_hazard_mgr"]
+
+[sub_resource type="Environment" id="Environment_night"]
+background_mode = 1
+background_color = Color(0.035, 0.06, 0.11, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.28, 0.35, 0.45, 1)
+ambient_light_energy = 0.80
+tonemap_mode = 3
+tonemap_exposure = 1.08
+glow_enabled = true
+glow_levels/1 = 0.20
+glow_levels/2 = 0.58
+glow_levels/3 = 0.86
+glow_levels/4 = 0.50
+glow_levels/5 = 0.18
+glow_intensity = 0.48
+glow_strength = 0.90
+glow_bloom = 0.10
+glow_blend_mode = 0
+glow_hdr_threshold = 0.96
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_water"]
+size = Vector2(72, 50)
+subdivisions_width = 1
+subdivisions_depth = 1
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_water"]
+shader = ExtResource("7_water_shader")
+shader_parameter/deep_color = Color(0.094, 0.188, 0.302, 1)
+shader_parameter/shallow_color = Color(0.176, 0.318, 0.471, 1)
+shader_parameter/caustic_color = Color(0.29, 0.451, 0.612, 1)
+shader_parameter/wave_speed = 0.22
+shader_parameter/band_angle_deg = -40.0
+shader_parameter/caustic_intensity = 0.62
+shader_parameter/use_noise_tex = 0.0
+shader_parameter/use_building_ao = 0.0
+shader_parameter/map_world_size = Vector2(48, 26)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rain"]
+shader = ExtResource("8_rain_shader")
+shader_parameter/rain_color = Color(0.76, 0.85, 0.96, 1)
+shader_parameter/slant_deg = 12.0
+shader_parameter/density = 1.05
+shader_parameter/global_opacity = 0.38
+shader_parameter/vignette_strength = 0.22
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_glass_hud"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.035, 0.062, 0.118, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.58, 0.76, 0.34)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0, 0, 0.40)
+shadow_size = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill"]
+content_margin_left = 18.0
+content_margin_top = 7.0
+content_margin_right = 18.0
+content_margin_bottom = 7.0
+bg_color = Color(0.035, 0.062, 0.118, 0.84)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.76, 0.92, 0.44)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_color = Color(0, 0, 0, 0.38)
+shadow_size = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toast"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.04, 0.068, 0.125, 0.90)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 2
+border_width_bottom = 1
+border_color = Color(1.0, 0.74, 0.33, 0.75)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+shadow_color = Color(0, 0, 0, 0.48)
+shadow_size = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu"]
+content_margin_left = 30.0
+content_margin_top = 24.0
+content_margin_right = 30.0
+content_margin_bottom = 22.0
+bg_color = Color(0.032, 0.058, 0.112, 0.86)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.46, 0.62, 0.82, 0.45)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.62)
+shadow_size = 24
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_caught"]
+content_margin_left = 32.0
+content_margin_top = 24.0
+content_margin_right = 32.0
+content_margin_bottom = 22.0
+bg_color = Color(0.04, 0.066, 0.122, 0.90)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.95, 0.38, 0.32, 0.56)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.60)
+shadow_size = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stage_clear"]
+content_margin_left = 30.0
+content_margin_top = 20.0
+content_margin_right = 30.0
+content_margin_bottom = 20.0
+bg_color = Color(0.028, 0.072, 0.105, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.18, 0.95, 0.64, 0.65)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_recessed"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.018, 0.036, 0.072, 0.72)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.36, 0.50, 0.68, 0.25)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_new_best"]
+content_margin_left = 14.0
+content_margin_top = 3.0
+content_margin_right = 14.0
+content_margin_bottom = 3.0
+bg_color = Color(0.28, 0.19, 0.03, 0.90)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1.0, 0.76, 0.28, 0.90)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
+bg_color = Color(0.08, 0.12, 0.20, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_boost"]
+bg_color = Color(1.0, 0.74, 0.28, 0.95)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_combo"]
+bg_color = Color(0.32, 0.90, 1.0, 0.92)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_flare"]
+bg_color = Color(1.0, 0.42, 0.22, 0.92)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_night")
+
+[node name="MoonLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.913545, -0.320513, 0.250412, 0, 0.615661, 0.788011, -0.406737, -0.719883, 0.562435, 24, 24, 13)
+light_color = Color(0.70, 0.78, 0.92, 1)
+light_energy = 0.88
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.2
+shadow_opacity = 0.42
+shadow_blur = 1.8
+directional_shadow_mode = 0
+directional_shadow_max_distance = 75.0
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.309017, 0.9510565, 0, -0.9510565, 0.309017, 24, 43.15, 26.62)
+projection = 1
+current = true
+size = 25.1
+near = 0.5
+far = 140.0
+
+[node name="WaterPlane" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 13)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_water")
+surface_material_override/0 = SubResource("ShaderMaterial_water")
+
+[node name="TownBuilder" type="Node3D" parent="."]
+script = ExtResource("2_town_builder")
+
+[node name="RainRipples" type="Node3D" parent="."]
+script = ExtResource("3_rain_ripples")
+
+[node name="PlayerBoat" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0, 11)
+script = ExtResource("4_player_boat")
+
+[node name="HunterBoat" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 11)
+script = ExtResource("5_hunter_boat")
+
+[node name="ObjectiveManager" type="Node3D" parent="."]
+script = ExtResource("9_objective_mgr")
+
+[node name="HazardManager" type="Node3D" parent="."]
+script = ExtResource("10_hazard_mgr")
+
+[node name="Flares" type="Node3D" parent="."]
+
+[node name="Hunters" type="Node3D" parent="."]
+
+[node name="DebugOverlay3D" type="Node3D" parent="."]
+
+[node name="AmbientAudio" type="Node" parent="."]
+script = ExtResource("6_ambient_audio")
+
+[node name="RainCanvas" type="CanvasLayer" parent="."]
+layer = 1
+
+[node name="RainRect" type="ColorRect" parent="RainCanvas"]
+material = SubResource("ShaderMaterial_rain")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HUDCanvas" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="TopHUD" type="Control" parent="HUDCanvas"]
+visible = false
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 128.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="TopLeftPanel" type="PanelContainer" parent="HUDCanvas/TopHUD"]
+anchors_preset = 0
+offset_left = 20.0
+offset_top = 14.0
+offset_right = 272.0
+offset_bottom = 106.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_glass_hud")
+
+[node name="TopLeftVBox" type="VBoxContainer" parent="HUDCanvas/TopHUD/TopLeftPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="StageTimerRow" type="HBoxContainer" parent="HUDCanvas/TopHUD/TopLeftPanel/TopLeftVBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="StageLabel" type="Label" parent="HUDCanvas/TopHUD/TopLeftPanel/TopLeftVBox/StageTimerRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.72, 0.84, 0.98, 0.92)
+theme_override_font_sizes/font_size = 13
+text = "STAGE 1"
+
+[node name="TimerLabel" type="Label" parent="HUDCanvas/TopHUD/TopLeftPanel/TopLeftVBox/StageTimerRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.90, 0.82)
+theme_override_font_sizes/font_size = 13
+text = "0.0s"
+horizontal_alignment = 2
+
+[node name="ScoreLabel" type="Label" parent="HUDCanvas/TopHUD/TopLeftPanel/TopLeftVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.98, 1.0, 0.98)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.75)
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 24
+text = "0"
+
+[node name="ComboRow" type="HBoxContainer" parent="HUDCanvas/TopHUD/TopLeftPanel/TopLeftVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ComboLabel" type="Label" parent="HUDCanvas/TopHUD/TopLeftPanel/TopLeftVBox/ComboRow"]
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.74, 0.90, 0.80)
+theme_override_font_sizes/font_size = 12
+text = "COMBO —"
+
+[node name="ComboBar" type="ProgressBar" parent="HUDCanvas/TopHUD/TopLeftPanel/TopLeftVBox/ComboRow"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_bar_combo")
+max_value = 1.0
+show_percentage = false
+
+[node name="TopCenterVBox" type="VBoxContainer" parent="HUDCanvas/TopHUD"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -220.0
+offset_top = 14.0
+offset_right = 220.0
+offset_bottom = 114.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ObjectivePanel" type="PanelContainer" parent="HUDCanvas/TopHUD/TopCenterVBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="ObjectiveLabel" type="Label" parent="HUDCanvas/TopHUD/TopCenterVBox/ObjectivePanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.96, 1.0, 0.98)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.7)
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 16
+text = "BEACONS  0 / 4"
+horizontal_alignment = 1
+
+[node name="ToastPanel" type="PanelContainer" parent="HUDCanvas/TopHUD/TopCenterVBox"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_toast")
+
+[node name="ToastLabel" type="Label" parent="HUDCanvas/TopHUD/TopCenterVBox/ToastPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.88, 0.62, 1.0)
+theme_override_font_sizes/font_size = 14
+text = ""
+horizontal_alignment = 1
+
+[node name="TopRightPanel" type="PanelContainer" parent="HUDCanvas/TopHUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -336.0
+offset_top = 14.0
+offset_right = -20.0
+offset_bottom = 72.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_glass_hud")
+
+[node name="TopRightVBox" type="VBoxContainer" parent="HUDCanvas/TopHUD/TopRightPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="ModeBadgeLabel" type="Label" parent="HUDCanvas/TopHUD/TopRightPanel/TopRightVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.80, 0.42, 0.95)
+theme_override_font_sizes/font_size = 13
+text = "STORM SURGE  •  CLASSIC QUARTER"
+horizontal_alignment = 2
+
+[node name="ControlsHintLabel" type="Label" parent="HUDCanvas/TopHUD/TopRightPanel/TopRightVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.76, 0.90, 0.78)
+theme_override_font_sizes/font_size = 12
+text = "L Day/Night  •  P Pause  •  Tab BFS  •  R Reset"
+horizontal_alignment = 2
+
+[node name="TacticalPanel" type="PanelContainer" parent="HUDCanvas"]
+visible = false
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -114.0
+offset_right = 304.0
+offset_bottom = -18.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_glass_hud")
+
+[node name="TacticalVBox" type="VBoxContainer" parent="HUDCanvas/TacticalPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="BoostHeader" type="HBoxContainer" parent="HUDCanvas/TacticalPanel/TacticalVBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BoostTitle" type="Label" parent="HUDCanvas/TacticalPanel/TacticalVBox/BoostHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1.0, 0.78, 0.34, 0.96)
+theme_override_font_sizes/font_size = 12
+text = "BOOST"
+
+[node name="BoostKeyLabel" type="Label" parent="HUDCanvas/TacticalPanel/TacticalVBox/BoostHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.76, 0.90, 0.80)
+theme_override_font_sizes/font_size = 11
+text = "[SPACE]"
+
+[node name="BoostBar" type="ProgressBar" parent="HUDCanvas/TacticalPanel/TacticalVBox"]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_bar_boost")
+max_value = 1.0
+value = 1.0
+show_percentage = false
+
+[node name="FlareHeader" type="HBoxContainer" parent="HUDCanvas/TacticalPanel/TacticalVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="FlareTitle" type="Label" parent="HUDCanvas/TacticalPanel/TacticalVBox/FlareHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.48, 0.28, 0.96)
+theme_override_font_sizes/font_size = 12
+text = "FLARE"
+
+[node name="FlareSlotsHBox" type="HBoxContainer" parent="HUDCanvas/TacticalPanel/TacticalVBox/FlareHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="FlareKeyLabel" type="Label" parent="HUDCanvas/TacticalPanel/TacticalVBox/FlareHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.76, 0.90, 0.80)
+theme_override_font_sizes/font_size = 11
+text = "[SHIFT / E]"
+
+[node name="FlareRechargeBar" type="ProgressBar" parent="HUDCanvas/TacticalPanel/TacticalVBox"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_bar_flare")
+max_value = 1.0
+show_percentage = false
+
+[node name="MenuPanel" type="PanelContainer" parent="HUDCanvas"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -324.0
+offset_top = -296.0
+offset_right = 324.0
+offset_bottom = 296.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_menu")
+
+[node name="MenuVBox" type="VBoxContainer" parent="HUDCanvas/MenuPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="MenuTitle" type="Label" parent="HUDCanvas/MenuPanel/MenuVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.97, 0.98, 1.0, 1.0)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.78)
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 36
+text = "FLOODED TOWN CHASE"
+horizontal_alignment = 1
+
+[node name="MenuTagline" type="Label" parent="HUDCanvas/MenuPanel/MenuVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.80, 0.94, 0.88)
+theme_override_font_sizes/font_size = 14
+text = "Rescue the glowing beacons. Open the extraction dock. Outrun the patrol lights."
+horizontal_alignment = 1
+
+[node name="MenuSep" type="HSeparator" parent="HUDCanvas/MenuPanel/MenuVBox"]
+layout_mode = 2
+
+[node name="DiffHeading" type="Label" parent="HUDCanvas/MenuPanel/MenuVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.74, 0.92, 0.86)
+theme_override_font_sizes/font_size = 12
+text = "DIFFICULTY"
+horizontal_alignment = 1
+
+[node name="DifficultyRow" type="HBoxContainer" parent="HUDCanvas/MenuPanel/MenuVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="BtnDiffCalm" type="Button" parent="HUDCanvas/MenuPanel/MenuVBox/DifficultyRow"]
+custom_minimum_size = Vector2(150, 36)
+layout_mode = 2
+focus_mode = 0
+text = "Calm Tide"
+
+[node name="BtnDiffStorm" type="Button" parent="HUDCanvas/MenuPanel/MenuVBox/DifficultyRow"]
+custom_minimum_size = Vector2(150, 36)
+layout_mode = 2
+focus_mode = 0
+text = "Storm Surge"
+
+[node name="BtnDiffAbyssal" type="Button" parent="HUDCanvas/MenuPanel/MenuVBox/DifficultyRow"]
+custom_minimum_size = Vector2(150, 36)
+layout_mode = 2
+focus_mode = 0
+text = "Abyssal Night"
+
+[node name="DifficultyDescLabel" type="Label" parent="HUDCanvas/MenuPanel/MenuVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.84, 0.94, 0.76)
+theme_override_font_sizes/font_size = 12
+text = "Rising waters, mid-stage reinforcement, and balanced tension."
+horizontal_alignment = 1
+
+[node name="DistHeading" type="Label" parent="HUDCanvas/MenuPanel/MenuVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.74, 0.92, 0.86)
+theme_override_font_sizes/font_size = 12
+text = "DISTRICT"
+horizontal_alignment = 1
+
+[node name="DistrictRow" type="HBoxContainer" parent="HUDCanvas/MenuPanel/MenuVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="BtnDistClassic" type="Button" parent="HUDCanvas/MenuPanel/MenuVBox/DistrictRow"]
+custom_minimum_size = Vector2(130, 36)
+layout_mode = 2
+focus_mode = 0
+text = "Classic Quarter"
+
+[node name="BtnDistHarbor" type="Button" parent="HUDCanvas/MenuPanel/MenuVBox/DistrictRow"]
+custom_minimum_size = Vector2(124, 36)
+layout_mode = 2
+focus_mode = 0
+text = "Old Harbor"
+
+[node name="BtnDistMarket" type="Button" parent="HUDCanvas/MenuPanel/MenuVBox/DistrictRow"]
+custom_minimum_size = Vector2(130, 36)
+layout_mode = 2
+focus_mode = 0
+text = "Sunken Market"
+
+[node name="BtnDistTour" type="Button" parent="HUDCanvas/MenuPanel/MenuVBox/DistrictRow"]
+custom_minimum_size = Vector2(124, 36)
+layout_mode = 2
+focus_mode = 0
+text = "District Tour"
+
+[node name="TimeHeading" type="Label" parent="HUDCanvas/MenuPanel/MenuVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.74, 0.92, 0.86)
+theme_override_font_sizes/font_size = 12
+text = "TIME OF DAY"
+horizontal_alignment = 1
+
+[node name="TimeOfDayRow" type="HBoxContainer" parent="HUDCanvas/MenuPanel/MenuVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="BtnTimeNight" type="Button" parent="HUDCanvas/MenuPanel/MenuVBox/TimeOfDayRow"]
+custom_minimum_size = Vector2(150, 34)
+layout_mode = 2
+focus_mode = 0
+text = "Night"
+
+[node name="BtnTimeDay" type="Button" parent="HUDCanvas/MenuPanel/MenuVBox/TimeOfDayRow"]
+custom_minimum_size = Vector2(150, 34)
+layout_mode = 2
+focus_mode = 0
+text = "Day"
+
+[node name="BestRecordPanel" type="PanelContainer" parent="HUDCanvas/MenuPanel/MenuVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_recessed")
+
+[node name="BestRecordLabel" type="Label" parent="HUDCanvas/MenuPanel/MenuVBox/BestRecordPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.84, 0.44, 0.94)
+theme_override_font_sizes/font_size = 13
+text = "BEST RECORD  •  Score 0  •  Stage —  •  0.0s"
+horizontal_alignment = 1
+
+[node name="LaunchButton" type="Button" parent="HUDCanvas/MenuPanel/MenuVBox"]
+custom_minimum_size = Vector2(260, 48)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "LAUNCH SKIFF"
+
+[node name="MenuControlsLegend" type="Label" parent="HUDCanvas/MenuPanel/MenuVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.75, 0.90, 0.80)
+theme_override_font_sizes/font_size = 12
+text = "WASD Steer  •  Space Boost  •  Shift/E Flare  •  L Day/Night  •  P Pause  •  R Reset  •  Tab BFS"
+horizontal_alignment = 1
+
+[node name="PausePanel" type="PanelContainer" parent="HUDCanvas"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -166.0
+offset_right = 180.0
+offset_bottom = 166.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_menu")
+
+[node name="PauseVBox" type="VBoxContainer" parent="HUDCanvas/PausePanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="PauseTitle" type="Label" parent="HUDCanvas/PausePanel/PauseVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.97, 1.0, 1.0)
+theme_override_font_sizes/font_size = 30
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="BtnPauseResume" type="Button" parent="HUDCanvas/PausePanel/PauseVBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+focus_mode = 0
+text = "Resume  (P)"
+
+[node name="BtnPauseRestart" type="Button" parent="HUDCanvas/PausePanel/PauseVBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+focus_mode = 0
+text = "Restart  (R)"
+
+[node name="BtnPauseTime" type="Button" parent="HUDCanvas/PausePanel/PauseVBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+focus_mode = 0
+text = "Lighting: Night  (L)"
+
+[node name="BtnPauseMenu" type="Button" parent="HUDCanvas/PausePanel/PauseVBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+focus_mode = 0
+text = "Change Mode  (M)"
+
+[node name="BtnPauseQuit" type="Button" parent="HUDCanvas/PausePanel/PauseVBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+focus_mode = 0
+text = "Quit  (Esc)"
+
+[node name="StageClearPanel" type="PanelContainer" parent="HUDCanvas"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -228.0
+offset_top = -88.0
+offset_right = 228.0
+offset_bottom = 88.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_stage_clear")
+
+[node name="StageClearVBox" type="VBoxContainer" parent="HUDCanvas/StageClearPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="StageClearTitle" type="Label" parent="HUDCanvas/StageClearPanel/StageClearVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.18, 0.95, 0.64, 1.0)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.72)
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 30
+text = "STAGE 1 CLEARED"
+horizontal_alignment = 1
+
+[node name="StageClearBonus" type="Label" parent="HUDCanvas/StageClearPanel/StageClearVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.80, 0.36, 1.0)
+theme_override_font_sizes/font_size = 20
+text = "+300 BONUS"
+horizontal_alignment = 1
+
+[node name="StageClearNext" type="Label" parent="HUDCanvas/StageClearPanel/StageClearVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.92, 0.98, 0.90)
+theme_override_font_sizes/font_size = 14
+text = "Advancing to Stage 2..."
+horizontal_alignment = 1
+
+[node name="CaughtPanel" type="PanelContainer" parent="HUDCanvas"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -236.0
+offset_top = -182.0
+offset_right = 236.0
+offset_bottom = 182.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_caught")
+
+[node name="CaughtVBox" type="VBoxContainer" parent="HUDCanvas/CaughtPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="CaughtTitle" type="Label" parent="HUDCanvas/CaughtPanel/CaughtVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.42, 0.32, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.72)
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 34
+text = "CAUGHT"
+horizontal_alignment = 1
+
+[node name="NewBestBadge" type="PanelContainer" parent="HUDCanvas/CaughtPanel/CaughtVBox"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_new_best")
+
+[node name="NewBestLabel" type="Label" parent="HUDCanvas/CaughtPanel/CaughtVBox/NewBestBadge"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.86, 0.36, 1.0)
+theme_override_font_sizes/font_size = 13
+text = "★  NEW BEST!  ★"
+horizontal_alignment = 1
+
+[node name="CaughtStatsPanel" type="PanelContainer" parent="HUDCanvas/CaughtPanel/CaughtVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_recessed")
+
+[node name="CaughtStatsGrid" type="GridContainer" parent="HUDCanvas/CaughtPanel/CaughtVBox/CaughtStatsPanel"]
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="LblScore" type="Label" parent="HUDCanvas/CaughtPanel/CaughtVBox/CaughtStatsPanel/CaughtStatsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.68, 0.78, 0.90, 0.88)
+theme_override_font_sizes/font_size = 15
+text = "Score"
+
+[node name="CaughtScoreValue" type="Label" parent="HUDCanvas/CaughtPanel/CaughtVBox/CaughtStatsPanel/CaughtStatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.99, 1.0, 1.0)
+theme_override_font_sizes/font_size = 15
+text = "0"
+horizontal_alignment = 2
+
+[node name="LblStage" type="Label" parent="HUDCanvas/CaughtPanel/CaughtVBox/CaughtStatsPanel/CaughtStatsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.68, 0.78, 0.90, 0.88)
+theme_override_font_sizes/font_size = 15
+text = "Stage Reached"
+
+[node name="CaughtStageValue" type="Label" parent="HUDCanvas/CaughtPanel/CaughtVBox/CaughtStatsPanel/CaughtStatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 1.0, 1.0)
+theme_override_font_sizes/font_size = 15
+text = "1"
+horizontal_alignment = 2
+
+[node name="LblBeacons" type="Label" parent="HUDCanvas/CaughtPanel/CaughtVBox/CaughtStatsPanel/CaughtStatsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.68, 0.78, 0.90, 0.88)
+theme_override_font_sizes/font_size = 15
+text = "Beacons Rescued"
+
+[node name="CaughtBeaconsValue" type="Label" parent="HUDCanvas/CaughtPanel/CaughtVBox/CaughtStatsPanel/CaughtStatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.92, 1.0, 1.0)
+theme_override_font_sizes/font_size = 15
+text = "0"
+horizontal_alignment = 2
+
+[node name="LblSurvival" type="Label" parent="HUDCanvas/CaughtPanel/CaughtVBox/CaughtStatsPanel/CaughtStatsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.68, 0.78, 0.90, 0.88)
+theme_override_font_sizes/font_size = 15
+text = "Survival Time"
+
+[node name="CaughtSurvivalValue" type="Label" parent="HUDCanvas/CaughtPanel/CaughtVBox/CaughtStatsPanel/CaughtStatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 1.0, 1.0)
+theme_override_font_sizes/font_size = 15
+text = "0.0s"
+horizontal_alignment = 2
+
+[node name="LblBest" type="Label" parent="HUDCanvas/CaughtPanel/CaughtVBox/CaughtStatsPanel/CaughtStatsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.86, 0.74, 0.44, 0.92)
+theme_override_font_sizes/font_size = 14
+text = "Best Score"
+
+[node name="CaughtBestValue" type="Label" parent="HUDCanvas/CaughtPanel/CaughtVBox/CaughtStatsPanel/CaughtStatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.84, 0.42, 0.98)
+theme_override_font_sizes/font_size = 14
+text = "0"
+horizontal_alignment = 2
+
+[node name="CaughtButtonsRow" type="HBoxContainer" parent="HUDCanvas/CaughtPanel/CaughtVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="BtnCaughtRetry" type="Button" parent="HUDCanvas/CaughtPanel/CaughtVBox/CaughtButtonsRow"]
+custom_minimum_size = Vector2(118, 36)
+layout_mode = 2
+focus_mode = 0
+text = "Retry (R)"
+
+[node name="BtnCaughtMenu" type="Button" parent="HUDCanvas/CaughtPanel/CaughtVBox/CaughtButtonsRow"]
+custom_minimum_size = Vector2(118, 36)
+layout_mode = 2
+focus_mode = 0
+text = "Mode (M)"
+
+[node name="BtnCaughtBFS" type="Button" parent="HUDCanvas/CaughtPanel/CaughtVBox/CaughtButtonsRow"]
+custom_minimum_size = Vector2(118, 36)
+layout_mode = 2
+focus_mode = 0
+text = "BFS (Tab)"
+
+[node name="RestartHint" type="Label" parent="HUDCanvas/CaughtPanel/CaughtVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.60, 0.74, 0.90, 0.78)
+theme_override_font_sizes/font_size = 12
+text = "R Restart  •  M Change Mode  •  Tab BFS View  •  Esc Quit"
+horizontal_alignment = 1

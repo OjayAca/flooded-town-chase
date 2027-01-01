@@ -1,0 +1,29 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Godot 4
+.godot/
+**/.godot/
+*.translation
+export_presets.cfg
+.mono/
+data_*/
+mono_crash.*.json
+
+# Blender backups
+*.blend1
+*.blend2
+
+# OS / Editor / Environment
+.DS_Store
+Thumbs.db
+desktop.ini
+.env
+.env.*
+.vscode/
+.idea/
